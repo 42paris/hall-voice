@@ -1,0 +1,8 @@
+{
+    "welcome": {
+        "mp3": "mvignes/in"
+    },
+    "goodbye": {
+        "mp3": "mvignes/out"
+    }
+}
