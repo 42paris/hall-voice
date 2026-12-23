@@ -19,25 +19,35 @@ jobs:
 
     steps:
       - name: Checkout pull request
-        uses: actions/checkout@v5
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
 
       - name: Install sox, jq and Python packages
         run: |
           sudo apt-get -qq update
           sudo apt-get -qq -y install libsox-fmt-mp3 sox jq
-          python3 -m pip install numpy typing_extensions
-          python3 -m pip install -r requirements.txt
+          python -m pip install numpy typing_extensions
+          python -m pip install -r requirements.txt
 
       - name: Get changed files
-        uses: lots0logs/gh-action-get-changed-files@2.2.2
-        with:
-          token: ${{ github.token }}
+        run: |
+          git -c core.quotepath=off diff --name-only -z HEAD^1 HEAD |
+            jq -Rs 'split("\u0000") | map(select(length > 0))' \
+            > "$HOME/files.json"
+          cat "$HOME/files.json"
 
       - name: Run sanitizer
         id: check-sanitize
         continue-on-error: true
         run: |
-          python3 scripts/sanitize.py \
+          python scripts/sanitize.py \
             -v \
             --db -10.0 \
             "$HOME/files.json"
@@ -91,7 +101,7 @@ jobs:
         id: check-files-size
         continue-on-error: true
         run: |
-          python3 scripts/check-files-size.py \
+          python scripts/check-files-size.py \
             -v \
             -- \
             "$HOME/files.json"
@@ -155,7 +165,7 @@ jobs:
 
       - name: Upload result artifact
         if: always() && github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: sanitize-result
           path: ci-result/result.json

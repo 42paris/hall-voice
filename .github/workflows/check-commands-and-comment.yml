@@ -14,7 +14,9 @@ permissions:
 
 jobs:
   check-commands-and-comment:
-    if: github.event.workflow_run.event == 'pull_request'
+    if: >-
+      github.event.workflow_run.event == 'pull_request'
+      && contains(fromJSON('["success", "failure"]'), github.event.workflow_run.conclusion)
     runs-on: ubuntu-latest
 
     steps:
@@ -197,9 +199,10 @@ jobs:
       # Checkout only trusted code from the base repository.
       # Never checkout the external PR branch in this workflow.
       - name: Checkout trusted check script
-        uses: actions/checkout@v5
+        uses: actions/checkout@v6
         with:
           ref: master
+          path: trusted
           persist-credentials: false
           sparse-checkout: |
             scripts/check-commands.py
@@ -208,7 +211,7 @@ jobs:
 
       - name: Install Python dependencies
         run: |
-          python3 -m pip install -r requirements.txt
+          python3 -m pip install -r trusted/requirements.txt
 
       - name: Check Hall Voice purchase
         id: check-commands
@@ -223,7 +226,7 @@ jobs:
         #  test -s sanitize-result/logins.txt
 
         #  xargs -r \
-        #    python3 scripts/check-commands.py -v -- \
+        #    python3 trusted/scripts/check-commands.py -v -- \
         #    < sanitize-result/logins.txt
 
       - name: Post or update PR comment
